@@ -1,0 +1,21 @@
+# GNU Stow ignore patterns
+# These files/directories will not be stowed
+
+# Documentation
+README\.md
+
+# Package lists (reference only)
+packages
+
+# Git files
+\.git
+\.gitignore
+\.gitmodules
+
+# Editor files
+\.vscode
+\.idea
+.*~$
+\.swp$
+\.swo$
+^\.stow-local-ignore$

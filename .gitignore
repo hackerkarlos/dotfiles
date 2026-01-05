@@ -1,0 +1,29 @@
+# Editor files
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# Personal/local configs that shouldn't be synced
+packages/current-packages.txt
+packages/current-all-packages.txt
+
+# Neovim runtime files (generated)
+.config/nvim/lazy-lock.json
+
+# Tmux plugin directory (managed by TPM)
+# Don't include this as it's in a different location
+
+# Backup files
+*.backup
+*.bak
