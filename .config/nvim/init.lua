@@ -89,6 +89,11 @@ P.S. You can delete this when you're done too. It's your config now! :)
 --  NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
+
+-- Airgapped mode detection
+-- Set via marker file (created by install.sh) or environment variable (for testing)
+vim.g.is_airgapped = vim.fn.filereadable(vim.fn.stdpath('data') .. '/.airgapped') == 1
+  or vim.env.NVIM_AIRGAPPED == '1'
 vim.o.tabstop = 4
 vim.o.shiftwidth = 4
 
@@ -417,29 +422,11 @@ require('lazy').setup({
       -- Enable Telescope extensions if they are installed
       pcall(require('telescope').load_extension, 'fzf')
       pcall(require('telescope').load_extension, 'ui-select')
-      pcall(require('telescope').load_extension, 'remote-sshfs')
 
-      local api = require 'remote-sshfs.api'
-      vim.keymap.set('n', '<leader>rc', api.connect, {})
-      vim.keymap.set('n', '<leader>rd', api.disconnect, {})
-      vim.keymap.set('n', '<leader>re', api.edit, {})
       -- See `:help telescope.builtin`
       local builtin = require 'telescope.builtin'
-      local connections = require 'remote-sshfs.connections'
-      vim.keymap.set('n', '<leader>sf', function()
-        if connections.is_connected() then
-          api.find_files()
-        else
-          builtin.find_files()
-        end
-      end, { desc = '[S]earch [F]iles' })
-      vim.keymap.set('n', '<leader>sg', function()
-        if connections.is_connected() then
-          api.live_grep()
-        else
-          builtin.live_grep()
-        end
-      end, { desc = '[S]earchby [G]rep' })
+      vim.keymap.set('n', '<leader>sf', builtin.find_files, { desc = '[S]earch [F]iles' })
+      vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' })
       vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = '[S]earch [H]elp' })
       vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
       vim.keymap.set('n', '<leader>ss', builtin.builtin, { desc = '[S]earch [S]elect Telescope' })
@@ -493,8 +480,15 @@ require('lazy').setup({
     dependencies = {
       -- Automatically install LSPs and related tools to stdpath for Neovim
       -- Mason must be loaded before its dependents so we need to set it up here.
-      -- NOTE: `opts = {}` is the same as calling `require('mason').setup({})`
-      { 'mason-org/mason.nvim', opts = {} },
+      {
+        'mason-org/mason.nvim',
+        opts = {
+          -- Disable registry update in airgapped mode
+          registries = vim.g.is_airgapped
+            and { 'file:' .. vim.fn.stdpath('data') .. '/mason/registry' }
+            or nil,
+        },
+      },
       'mason-org/mason-lspconfig.nvim',
       'WhoIsSethDaniel/mason-tool-installer.nvim',
 
@@ -682,71 +676,57 @@ require('lazy').setup({
       --  - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
       --  - settings (table): Override the default settings passed when initializing the server.
       --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
-      local servers = {
-        -- clangd = {},
-        gopls = {},
-        pyright = {},
-        -- rust_analyzer = {},
-        -- ... etc. See `:help lspconfig-all` for a list of all the pre-configured LSPs
-        --
-        -- Some languages (like typescript) have entire language plugins that can be useful:
-        --    https://github.com/pmizio/typescript-tools.nvim
-        --
-        -- But for many setups, the LSP (`ts_ls`) will work just fine
-        ts_ls = {},
-        --
+      -- Load custom configuration for easy editing
+      -- Edit lua/custom/config.lua to add new LSP servers, Mason tools, and parsers
+      local custom_config = require('custom.config')
 
+      -- LSP server configurations
+      -- Add server-specific settings here (the server list comes from custom/config.lua)
+      local server_settings = {
         lua_ls = {
-          -- cmd = { ... },
-          -- filetypes = { ... },
-          -- capabilities = {},
           settings = {
             Lua = {
-              completion = {
-                callSnippet = 'Replace',
-              },
-              diagnostics = {
-                disable = { 'missing-fields' },
-                globals = { 'vim' },
-              },
+              completion = { callSnippet = 'Replace' },
+              diagnostics = { disable = { 'missing-fields' }, globals = { 'vim' } },
             },
           },
         },
+        -- Add more server-specific settings here as needed
       }
 
-      -- Ensure the servers and tools above are installed
-      --
-      -- To check the current status of installed tools and/or manually install
-      -- other tools, you can run
-      --    :Mason
-      --
-      -- You can press `g?` for help in this menu.
-      --
-      -- `mason` had to be setup earlier: to configure its options see the
-      -- `dependencies` table for `nvim-lspconfig` above.
-      --
-      -- You can add other tools here that you want Mason to install
-      -- for you, so that they are available from within Neovim.
-      local ensure_installed = vim.tbl_keys(servers or {})
-      vim.list_extend(ensure_installed, {
-        'stylua', -- Used to format Lua code
-      })
-      require('mason-tool-installer').setup { ensure_installed = ensure_installed }
+      -- Build servers table from custom config
+      local servers = {}
+      for _, server in ipairs(custom_config.lsp_servers) do
+        servers[server] = server_settings[server] or {}
+      end
+
+      -- Ensure LSP servers and Mason tools are installed (online mode only)
+      -- Edit lua/custom/config.lua to add new tools
+      if not vim.g.is_airgapped then
+        local ensure_installed = vim.tbl_keys(servers or {})
+        vim.list_extend(ensure_installed, custom_config.mason_tools or {})
+        require('mason-tool-installer').setup { ensure_installed = ensure_installed }
+      end
 
       require('mason-lspconfig').setup {
-        ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
+        ensure_installed = {},
         automatic_installation = false,
         handlers = {
           function(server_name)
             local server = servers[server_name] or {}
-            -- This handles overriding only values explicitly passed
-            -- by the server configuration above. Useful when disabling
-            -- certain features of an LSP (for example, turning off formatting for ts_ls)
             server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
             require('lspconfig')[server_name].setup(server)
           end,
         },
       }
+
+      -- In airgapped mode, manually set up all LSP servers since mason-registry is unavailable
+      if vim.g.is_airgapped then
+        for server_name, server_opts in pairs(servers) do
+          server_opts.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server_opts.capabilities or {})
+          require('lspconfig')[server_name].setup(server_opts)
+        end
+      end
     end,
   },
 
@@ -953,22 +933,29 @@ require('lazy').setup({
   },
   { -- Highlight, edit, and navigate code
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main', -- Use main branch (master is archived)
     build = ':TSUpdate',
-    main = 'nvim-treesitter.configs', -- Sets main module to use for opts
+    main = 'nvim-treesitter.config', -- Sets main module to use for opts
     -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
-    opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
+    opts = function()
+      -- Load custom config for parser list (edit lua/custom/config.lua to add parsers)
+      local custom_config = require('custom.config')
+      return {
+        ensure_installed = custom_config.treesitter_parsers or {},
+        -- Autoinstall languages that are not installed (disabled in airgapped mode)
+        auto_install = not vim.g.is_airgapped,
+      }
+    end,
+    config = function(_, opts)
+      local parsed_opts = type(opts) == 'function' and opts() or opts
+      -- Merge in highlight/indent settings
+      parsed_opts.highlight = {
         enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
         additional_vim_regex_highlighting = { 'ruby' },
-      },
-      indent = { enable = true, disable = { 'ruby' } },
-    },
+      }
+      parsed_opts.indent = { enable = true, disable = { 'ruby' } }
+      require('nvim-treesitter').setup(parsed_opts)
+    end,
     -- There are additional nvim-treesitter modules that you can use to interact
     -- with nvim-treesitter. You should go explore a few and see what interests you:
     --
@@ -994,12 +981,9 @@ require('lazy').setup({
   require 'kickstart.plugins.neo-tree',
   require 'kickstart.plugins.gitsigns', -- adds gitsigns recommend keymaps
 
-  -- NOTE: The import below can automatically add your own plugins, configuration, etc from `lua/custom/plugins/*.lua`
-  --    This is the easiest way to modularize your config.
-  --
-  --  Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
+  -- Custom plugins from lua/custom/plugins/*.lua
   { import = 'custom.plugins' },
-  --
+
   -- For additional information with loading, sourcing and examples see `:help lazy.nvim-🔌-plugin-spec`
   -- Or use telescope!
   -- In normal mode type `<space>sh` then write `lazy.nvim-plugin`
@@ -1007,6 +991,20 @@ require('lazy').setup({
 
   vim.keymap.set('n', '<leader>cc', '<cmd>ClaudeCode<CR>', { desc = 'Toggle Claude Code' }),
 }, {
+  -- Airgapped mode: disable all network operations
+  git = vim.g.is_airgapped and {
+    -- Disable git operations when airgapped
+    url_format = 'file:///dev/null/%s', -- Prevent any git fetches
+  } or nil,
+  checker = {
+    -- Disable update checking when airgapped
+    enabled = not vim.g.is_airgapped,
+  },
+  change_detection = {
+    -- Still detect local config changes
+    enabled = true,
+    notify = not vim.g.is_airgapped, -- Suppress notifications in airgapped mode
+  },
   ui = {
     -- If you are using a Nerd Font: set icons to an empty table which will use the
     -- default lazy.nvim defined Nerd Font icons, otherwise define a unicode icons table

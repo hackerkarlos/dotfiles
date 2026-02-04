@@ -31,3 +31,6 @@ alias cd="z"
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="/opt/homebrew/opt/node@20/bin:$PATH"
+
+# OpenClaw Completion
+source <(openclaw completion --shell zsh)
