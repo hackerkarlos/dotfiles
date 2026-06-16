@@ -3,6 +3,11 @@
 
 # Documentation
 README\.md
+docs
+
+# Bootstrap / scripts (repo-only, run directly)
+bootstrap\.sh
+setup-online\.sh
 
 # Package lists (reference only)
 packages
