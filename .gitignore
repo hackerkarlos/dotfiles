@@ -24,6 +24,10 @@ packages/current-all-packages.txt
 # Materialized real secrets (from op inject or the example fallback)
 /.config/secrets.env
 
+# vim.pack's generated lockfile (machine-local state, regenerated on launch;
+# we pin plugin versions in the Lua source instead — see the nvim config)
+/.config/nvim/nvim-pack-lock.json
+
 # Tmux plugin directory (managed by TPM)
 # Don't include this as it's in a different location
 

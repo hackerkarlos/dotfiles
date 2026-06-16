@@ -571,6 +571,15 @@ Then remove this line from `.gitignore`:
 .config/nvim/lazy-lock.json
 ```
 
+**Note (discovered during verification):** Neovim's `vim.pack` itself writes a
+generated `nvim-pack-lock.json` into the config dir on launch (machine-local
+state recording resolved revs). We do **not** track it — it regenerates every
+launch (churn) and the exact pins in the Lua source are the source of truth.
+Gitignore it instead: add `/.config/nvim/nvim-pack-lock.json` to `.gitignore`.
+On a properly stowed machine it lands in the real `~/.config/nvim` dir, outside
+the repo; it only leaks into the repo while `~/.config/nvim` is still a whole-dir
+symlink (pre-bootstrap state).
+
 - [ ] **Step 5: Verify no floating ranges remain (except treesitter)**
 
 Run:
