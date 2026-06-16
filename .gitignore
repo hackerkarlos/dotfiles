@@ -21,6 +21,9 @@ packages/current-all-packages.txt
 # Per-machine Hyprland display config (seeded from monitors.conf.example)
 /.config/hypr/monitors.conf
 
+# Materialized real secrets (from op inject or the example fallback)
+/.config/secrets.env
+
 # Neovim runtime files (generated)
 .config/nvim/lazy-lock.json
 
