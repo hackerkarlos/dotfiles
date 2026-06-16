@@ -51,10 +51,11 @@ manual fix-ups, and is safe to re-run.
 | Omarchy conflicts | Backup-then-stow (move real conflicts to timestamped backup) |
 | Per-machine config | `monitors.conf` gitignored + tracked `.example`, seeded if absent |
 | Shell | Embrace bash (Omarchy default); no zsh/p10k, no `chsh` |
-| Secrets | Gitignored `~/.config/secrets.env`, sourced from `~/.bashrc` |
+| Secrets | 1Password `op` primary (`secrets.env.tmpl` w/ `op://` refs → `op inject`); plaintext `.example` fallback; output gitignored, sourced from `~/.bashrc` |
 | Airgap | Move to a separate `airgapped` branch; remove from master |
-| nvim plugins | Migrate lazy.nvim → `vim.pack` (new kickstart pattern) |
+| nvim plugins | Migrate lazy.nvim → `vim.pack`; **pin plugins to exact tags/commits** for reproducibility |
 | `setup-online.sh` | Folded into `bootstrap.sh` (single entry point) |
+| bootstrap modes | `--dry-run` (preview) and `--check` (health-check), plus default full run |
 | Delivery | One coordinated design doc; Part A + Part B, two phases |
 
 ---
@@ -69,9 +70,15 @@ manual fix-ups, and is safe to re-run.
   Also remove the stray `~/tmux` symlink on the current machine.
 - Remove `.zshrc` from master. Preserve retrievability via git history;
   optionally a `legacy-zsh` branch.
-- Keep `.wezterm.lua`.
-- Add `docs` to `.stow-local-ignore` so the spec/plan docs are never stowed
-  into `~` (they are repo-only, like `README.md` and `packages`).
+- Remove `.wezterm.lua`.
+- Add `docs` **and `bootstrap.sh`** to `.stow-local-ignore` so they are never
+  stowed into `~` (they are repo-only, like `README.md` and `packages`).
+  Without this, `stow --no-folding -t ~ .` creates a stray `~/bootstrap.sh`
+  symlink — the same bug class as `~/tmux`. Confirm `setup-online.sh` and
+  `nvim-airgap-bundle.sh` are *removed* from master (not merely unignored).
+- Validate the layout with `stow -n -v --no-folding -t ~ .` (dry run) and grep
+  the simulated output: nothing should land directly in `~` except
+  `.tmux.conf`; everything else must be inside `.config/` or `.local/`.
 - Result: the whole repo is one consistent `$HOME`-mirroring tree stowable
   with a single command.
 
@@ -97,11 +104,28 @@ with clear logging. Steps:
 Idempotency rules: never overwrite a correct existing symlink; only back up
 *real* conflicting files; guard every append with a marker check.
 
+**Modes (flags):**
+- `--dry-run` — print every action (packages to install, files to back up,
+  symlinks to create, secrets to materialize) **without** changing anything.
+  Wraps `stow -n -v` and skips all mutating steps. For previewing on a fresh
+  box before committing.
+- `--check` — health-check an already-provisioned machine: verify expected
+  symlinks resolve into the repo, required tools are present (nvim, tmux,
+  mise, stow, op), `monitors.conf`/`secrets.env` exist, and no stray
+  top-level symlinks remain. Read-only; exits non-zero on problems.
+- default (no flag) — full bootstrap as described above.
+
 ### A3. Omarchy coexistence — backup-then-stow with `--no-folding`
 
 - Before stowing, detect target paths that are real files/dirs (not already
   the correct symlink) and would collide. Move each into
   `~/.dotfiles-backup-<timestamp>/` preserving relative structure.
+- Also clear **stale/foreign symlinks** from prior setup methods that would
+  conflict with `--no-folding`: the absolute `~/.config/nvim ->
+  /home/.../dotfiles/.config/nvim` link created by the old `setup-online.sh`,
+  and the stray `~/tmux`. Remove these (they point into the repo, so no data
+  loss) so stow can recreate proper relative links. Fresh machines won't have
+  them; already-provisioned machines need this for an idempotent re-run.
 - Run `stow --no-folding -t ~ .` so stow always creates per-file symlinks
   inside existing dirs (`~/.config/hypr`, `~/.config/waybar`) instead of
   trying to replace whole directories. Matches Omarchy's `source =` layering.
@@ -123,10 +147,18 @@ Idempotency rules: never overwrite a correct existing symlink; only back up
 - No zsh/p10k install, no `chsh`. Omarchy's default bash already provides
   eza/zoxide/mise via `~/.local/share/omarchy/default/bash/`.
 - `~/.bashrc` stays **machine-local and untracked**.
-- Add a tracked, gitignored-target secrets pattern:
-  - Track `.config/secrets.env.example` (placeholder keys, documented).
-  - Gitignore `/.config/secrets.env`.
-  - Bootstrap: if `~/.config/secrets.env` is absent, copy from the example.
+- **Secrets via 1Password (`op`) as primary** — leverages the already-installed
+  `1password-cli`, so secrets sync across machines:
+  - Track `.config/secrets.env.tmpl` containing only `op://vault/item/field`
+    *references* (no real values — safe to commit), e.g.
+    `export OPENROUTER_API_KEY="op://Private/OpenRouter/credential"`.
+  - Bootstrap (primary): if `op` is present and signed in, run
+    `op inject -i ~/.config/secrets.env.tmpl -o ~/.config/secrets.env`
+    to materialize real values into the gitignored output.
+  - Bootstrap (fallback, offline / no `op`): copy the tracked plaintext
+    placeholder `.config/secrets.env.example` → `~/.config/secrets.env` for
+    the user to fill in by hand.
+  - Gitignore `/.config/secrets.env` (the materialized real-secret file).
   - Bootstrap: ensure `~/.bashrc` sources it, appending an idempotent,
     marker-guarded block:
     ```bash
@@ -135,9 +167,9 @@ Idempotency rules: never overwrite a correct existing symlink; only back up
     # <<< dotfiles secrets <<<
     ```
 - Bootstrap warns (does not auto-edit) if it detects raw tokens inline in
-  `~/.bashrc`, pointing the user to move them into `secrets.env`.
-- **Out of scope / user action:** rotating the three currently-exposed
-  tokens. Called out in README and bootstrap summary.
+  `~/.bashrc`, pointing the user to move them into 1Password / `secrets.env`.
+- **Out of scope / user action:** rotating the three currently-exposed tokens
+  and storing them in 1Password. Called out in README and bootstrap summary.
 
 ### A6. Airgap → `airgapped` branch
 
@@ -158,8 +190,9 @@ Idempotency rules: never overwrite a correct existing symlink; only back up
 Target pattern (from current upstream kickstart.nvim): a `gh(repo)` helper,
 `vim.pack.add { ... }` followed by inline `require('x').setup{}`, modular
 files still loaded via `require 'kickstart.plugins.X'` / `require 'custom.plugins'`,
-version pinning via `vim.version.range`, build steps via a `PackChanged`
-autocmd. No lazy-loading layer.
+version pinning via the `version` field, build steps via a `PackChanged`
+autocmd. No lazy-loading layer. (We pin exact versions rather than ranges —
+see B4.)
 
 ### B1. Rewrite `init.lua` plugin management
 
@@ -186,12 +219,21 @@ autocmd. No lazy-loading layer.
   `require('nvim-treesitter').install(parsers)` (kickstart's new approach).
 - Mason + mason-tool-installer: unchanged setup, driven by `vim.pack.add`.
 
-### B4. Lockfile / pinning
+### B4. Lockfile / pinning (decision: pin exact)
 
 - Delete `.config/nvim/lazy-lock.json`; remove its `.gitignore` line
   (resolving the contradiction).
-- Pin critical plugins with `vim.version.range` where kickstart does
-  (e.g. LuaSnip `2.*`, blink.cmp `1.*`).
+- **Pin for reproducibility.** `lazy-lock.json` pinned *exact commits*, so
+  every machine got byte-identical plugins; `vim.pack`'s `vim.version.range`
+  alone *floats* within the range. To keep the "identical setup across
+  machines" guarantee, **pin each plugin to an exact tag or commit** via the
+  `version` field (e.g. `version = 'v2.3.0'`, or a commit SHA for plugins
+  without stable tags). Treesitter stays on `version = 'main'` (its required
+  channel) — note this one parser set is the deliberate exception to exact
+  pinning.
+- Document the update workflow: bump the pinned `version`, run
+  `:lua vim.pack.update()`, commit the change. This becomes the repo's
+  lockfile-equivalent (versions live in the Lua source, tracked in git).
 
 ### B5. Bootstrap nvim step (replaces `setup-online.sh`)
 
@@ -207,17 +249,26 @@ autocmd. No lazy-loading layer.
 1. **Clean deploy:** on a throwaway home dir or VM, `./bootstrap.sh`
    completes with no stow conflicts; `~/.config/hypr`, `~/.config/waybar`,
    `~/.config/nvim`, `~/.tmux.conf`, `~/.local/bin/tmux-sessionizer` resolve
-   to repo files; **no `~/tmux`** stray symlink; `~/.config/hypr/monitors.conf`
-   seeded from the example.
+   to repo files; **no stray top-level symlinks** (`~/tmux`, `~/bootstrap.sh`);
+   `~/.config/hypr/monitors.conf` seeded from the example.
 2. **Neovim:** `nvim --headless` cold start installs all plugins, Mason
    tools, and treesitter parsers with zero errors; opening representative
    filetypes attaches LSP + treesitter.
 3. **tmux:** launches with TPM plugins installed.
 4. **mise:** `mise install` provisions node/python/go/bun.
-5. **Secrets:** `~/.config/secrets.env` exists (from example) and is sourced
-   by `~/.bashrc`; nothing secret is tracked by git.
+5. **Secrets:** with `op` signed in, `~/.config/secrets.env` is materialized
+   from `secrets.env.tmpl`; without `op`, the plaintext `.example` fallback is
+   placed. Either way it's sourced by `~/.bashrc` and nothing secret is tracked
+   by git (only the `.tmpl` with `op://` refs and the placeholder `.example`).
 6. **Idempotent:** a second `./bootstrap.sh` run makes no destructive changes
    and reports "already configured".
+7. **Modes:** `./bootstrap.sh --dry-run` prints planned actions and changes
+   nothing (verifiable via `git status` + symlink check); `./bootstrap.sh
+   --check` exits 0 on a fully provisioned machine and non-zero when a symlink
+   or required tool is missing.
+8. **nvim reproducibility:** plugin `version` fields are exact tags/commits
+   (except treesitter `main`); two clean installs yield identical plugin
+   revisions.
 
 ## Out of scope
 
