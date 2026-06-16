@@ -59,7 +59,7 @@ install_packages() {
   local omo="$SCRIPT_DIR/packages/omarchy-base.pkglist"
   if [ -f "$sys" ]; then run sudo pacman -S --needed --noconfirm - < "$sys" || warn "pacman step had issues"; else warn "missing $sys"; fi
   if [ -f "$omo" ]; then
-    if command -v yay >/dev/null; then run bash -c "yay -S --needed --noconfirm - < '$omo'" || warn "yay step had issues"
+    if command -v yay >/dev/null; then run yay -S --needed --noconfirm - < "$omo" || warn "yay step had issues"
     else warn "yay not installed — skipping AUR packages ($omo)"; fi
   else warn "missing $omo"; fi
 }
@@ -90,7 +90,15 @@ backup_conflicts() {
       run mkdir -p "$(dirname "$BACKUP_DIR/$rel")"
       run mv "$target" "$BACKUP_DIR/$rel"
     fi
-  done < <(cd "$SCRIPT_DIR" && { find .config .local -type f; [ -f .tmux.conf ] && echo .tmux.conf; })
+  done < <(cd "$SCRIPT_DIR" && {
+    find .config .local -type f
+    # root-level dotfiles stow will link; skip the dot-prefixed meta that
+    # .stow-local-ignore excludes (non-dotfiles like README/packages don't match).
+    for rf in .[!.]*; do
+      case "$rf" in .git|.gitignore|.gitmodules|.stow-local-ignore|.vscode|.idea) continue ;; esac
+      [ -f "$rf" ] && printf '%s\n' "$rf"
+    done
+  })
   $found || ok "no conflicting real files"
 }
 
@@ -124,11 +132,12 @@ setup_secrets() {
   local tmpl="$HOME/.config/secrets.env.tmpl" example="$HOME/.config/secrets.env.example" out="$HOME/.config/secrets.env"
   if [ ! -e "$out" ]; then
     if command -v op >/dev/null 2>&1 && op whoami >/dev/null 2>&1 && [ -e "$tmpl" ]; then
-      run bash -c "op inject -i '$tmpl' -o '$out'"; ok "materialized secrets.env via 1Password"
+      run op inject -i "$tmpl" -o "$out"; ok "materialized secrets.env via 1Password"
     elif [ -e "$example" ]; then
       run cp -L "$example" "$out"; warn "no 1Password session — copied placeholder secrets.env; fill it in"
     else warn "no secrets template/example found"; fi
-    run chmod 600 "$out"
+    # only chmod if the file was actually created (avoids set -e abort when neither op nor example exists)
+    [ -e "$out" ] && run chmod 600 "$out"
   else ok "secrets.env already exists (left untouched)"; fi
   ensure_bashrc_sources_secrets
   if grep -qE '(OPENROUTER_API_KEY|VERCEL_TOKEN|TELEGRAM_BOT_TOKEN)=' "$HOME/.bashrc" 2>/dev/null \
@@ -188,6 +197,7 @@ do_check() {
   _link "$HOME/.local/bin/tmux-sessionizer"
   [ -e "$HOME/.config/hypr/monitors.conf" ] && ok "monitors.conf present" || { err "monitors.conf missing"; fail=1; }
   [ -e "$HOME/.config/secrets.env" ] && ok "secrets.env present" || warn "secrets.env missing (run without --check)"
+  grep -qF '# >>> dotfiles secrets >>>' "$HOME/.bashrc" 2>/dev/null && ok "~/.bashrc sources secrets" || warn "~/.bashrc not sourcing secrets.env"
   _cmd nvim; _cmd tmux; _cmd mise; _cmd stow
   command -v op >/dev/null && ok "tool: op" || warn "op (1Password CLI) not installed — secrets fall back to plaintext"
   _nolink "$HOME/tmux"; _nolink "$HOME/bootstrap.sh"
