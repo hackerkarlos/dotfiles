@@ -747,8 +747,15 @@ stow_dotfiles() {
   log "Stowing dotfiles"
   # Run from the repo dir so stow treats the home-mirror tree as the package
   # (the form the README documents); a subshell keeps the cwd change local.
-  if $DRY_RUN; then ( cd "$SCRIPT_DIR" && stow -n -v -R --no-folding -t "$HOME" . )
-  else ( cd "$SCRIPT_DIR" && stow -R --no-folding -t "$HOME" . ); fi
+  if $DRY_RUN; then
+    # In dry-run, conflicting files were only *simulated* as backed-up/removed,
+    # so stow -n still reports them as conflicts. Tolerate its non-zero exit
+    # (|| true) so the dry-run finishes instead of aborting under `set -e`.
+    ( cd "$SCRIPT_DIR" && stow -n -v -R --no-folding -t "$HOME" . ) || true
+    warn "(dry-run) any stow conflicts above are expected — a real run backs up/removes them first"
+  else
+    ( cd "$SCRIPT_DIR" && stow -R --no-folding -t "$HOME" . )
+  fi
   ok "stow complete"
 }
 
