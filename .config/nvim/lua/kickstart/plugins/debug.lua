@@ -7,12 +7,12 @@
 -- kickstart.nvim and not kitchen-sink.nvim ;)
 
 vim.pack.add {
-  'https://github.com/mfussenegger/nvim-dap',
-  'https://github.com/rcarriga/nvim-dap-ui',
-  'https://github.com/nvim-neotest/nvim-nio',
-  'https://github.com/mason-org/mason.nvim',
-  'https://github.com/jay-babu/mason-nvim-dap.nvim',
-  'https://github.com/leoluz/nvim-dap-go',
+  { src = 'https://github.com/mfussenegger/nvim-dap', version = '0.10.0' },
+  { src = 'https://github.com/rcarriga/nvim-dap-ui', version = 'v4.0.0' },
+  { src = 'https://github.com/nvim-neotest/nvim-nio', version = 'v1.10.1' },
+  { src = 'https://github.com/mason-org/mason.nvim', version = 'v2.3.1' },
+  { src = 'https://github.com/jay-babu/mason-nvim-dap.nvim', version = 'v2.5.2' },
+  { src = 'https://github.com/leoluz/nvim-dap-go', version = 'b4421153ead5d726603b02743ea40cf26a51ed5f' },
 }
 
 -- Basic debugging keymaps, feel free to change to your liking!

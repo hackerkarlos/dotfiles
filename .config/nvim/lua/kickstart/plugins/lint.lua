@@ -1,6 +1,6 @@
 -- Linting
 
-vim.pack.add { 'https://github.com/mfussenegger/nvim-lint' }
+vim.pack.add { { src = 'https://github.com/mfussenegger/nvim-lint', version = '99cbc3ca8a76845fca50e496be7212bebf907dd3' } }
 
 local lint = require 'lint'
 lint.linters_by_ft = {

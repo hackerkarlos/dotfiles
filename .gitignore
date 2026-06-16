@@ -24,9 +24,6 @@ packages/current-all-packages.txt
 # Materialized real secrets (from op inject or the example fallback)
 /.config/secrets.env
 
-# Neovim runtime files (generated)
-.config/nvim/lazy-lock.json
-
 # Tmux plugin directory (managed by TPM)
 # Don't include this as it's in a different location
 

@@ -2,5 +2,5 @@
 
 -- Enable `lukas-reineke/indent-blankline.nvim`
 -- See `:help ibl`
-vim.pack.add { 'https://github.com/lukas-reineke/indent-blankline.nvim' }
+vim.pack.add { { src = 'https://github.com/lukas-reineke/indent-blankline.nvim', version = 'v3.9.1' } }
 require('ibl').setup {}

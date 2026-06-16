@@ -1,5 +1,5 @@
 -- Tokyonight is owned here (removed from init.lua).
-vim.pack.add { { src = 'https://github.com/folke/tokyonight.nvim' } }
+vim.pack.add { { src = 'https://github.com/folke/tokyonight.nvim', version = 'v4.14.1' } }
 
 require('tokyonight').setup {
   style = 'storm',

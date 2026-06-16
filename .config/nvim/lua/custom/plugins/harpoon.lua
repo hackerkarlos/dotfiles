@@ -1,4 +1,4 @@
-vim.pack.add { { src = 'https://github.com/ThePrimeagen/harpoon', version = 'harpoon2' } }
+vim.pack.add { { src = 'https://github.com/ThePrimeagen/harpoon', version = '87b1a3506211538f460786c23f98ec63ad9af4e5' } }
 
 local harpoon = require 'harpoon'
 harpoon:setup { settings = { save_on_toggle = true } }

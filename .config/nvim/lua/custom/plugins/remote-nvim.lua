@@ -1,8 +1,8 @@
 -- Remote development (VS Code Remote style). nui is the only new dependency;
 -- plenary + telescope are already added in init.lua.
 vim.pack.add {
-  { src = 'https://github.com/MunifTanjim/nui.nvim' },
-  { src = 'https://github.com/amitds1997/remote-nvim.nvim' },
+  { src = 'https://github.com/MunifTanjim/nui.nvim', version = '0.4.0' },
+  { src = 'https://github.com/amitds1997/remote-nvim.nvim', version = 'v0.3.12' },
 }
 
 local data_dir = vim.fn.stdpath 'data'

@@ -351,14 +351,14 @@ do
   --
   -- We first install it from https://github.com/NMAC427/guess-indent.nvim
   -- and then call its `setup()` function to start it with default settings.
-  vim.pack.add { gh 'NMAC427/guess-indent.nvim' }
+  vim.pack.add { { src = gh 'NMAC427/guess-indent.nvim', version = '84a4987ff36798c2fc1169cbaff67960aed9776f' } }
   require('guess-indent').setup {}
 
   -- Here is a more advanced configuration example that passes options to `gitsigns.nvim`
   --
   -- See `:help gitsigns` to understand what each configuration key does.
   -- Adds git related signs to the gutter, as well as utilities for managing changes
-  vim.pack.add { gh 'lewis6991/gitsigns.nvim' }
+  vim.pack.add { { src = gh 'lewis6991/gitsigns.nvim', version = 'v2.1.0' } }
   require('gitsigns').setup {
     signs = {
       add = { text = '+' }, ---@diagnostic disable-line: missing-fields
@@ -370,7 +370,7 @@ do
   }
 
   -- Useful plugin to show you pending keybinds.
-  vim.pack.add { gh 'folke/which-key.nvim' }
+  vim.pack.add { { src = gh 'folke/which-key.nvim', version = 'v3.17.0' } }
   require('which-key').setup {
     -- Delay between pressing a key and opening which-key (milliseconds)
     delay = 0,
@@ -387,12 +387,12 @@ do
   -- Colorscheme (tokyonight) is configured in lua/custom/plugins/colors.lua
 
   -- Highlight todo, notes, etc in comments
-  vim.pack.add { gh 'folke/todo-comments.nvim' }
+  vim.pack.add { { src = gh 'folke/todo-comments.nvim', version = 'v1.5.0' } }
   require('todo-comments').setup { signs = false }
 
   -- [[ mini.nvim ]]
   --  A collection of various small independent plugins/modules
-  vim.pack.add { gh 'nvim-mini/mini.nvim' }
+  vim.pack.add { { src = gh 'nvim-mini/mini.nvim', version = 'v0.17.0' } }
 
   -- If a nerd font is available, load the icons module for pretty icons in various plugins.
   if vim.g.have_nerd_font then
@@ -471,11 +471,11 @@ do
 
   ---@type (string|vim.pack.Spec)[]
   local telescope_plugins = {
-    gh 'nvim-lua/plenary.nvim',
-    gh 'nvim-telescope/telescope.nvim',
-    gh 'nvim-telescope/telescope-ui-select.nvim',
+    { src = gh 'nvim-lua/plenary.nvim', version = 'v0.1.4' },
+    { src = gh 'nvim-telescope/telescope.nvim', version = 'v0.2.2' },
+    { src = gh 'nvim-telescope/telescope-ui-select.nvim', version = '6e51d7da30bd139a6950adf2a47fda6df9fa06d2' },
   }
-  if vim.fn.executable 'make' == 1 then table.insert(telescope_plugins, gh 'nvim-telescope/telescope-fzf-native.nvim') end
+  if vim.fn.executable 'make' == 1 then table.insert(telescope_plugins, { src = gh 'nvim-telescope/telescope-fzf-native.nvim', version = 'b25b749b9db64d375d782094e2b9dce53ad53a40' }) end
 
   -- NOTE: You can install multiple plugins at once
   vim.pack.add(telescope_plugins)
@@ -607,7 +607,7 @@ do
   -- and elegantly composed help section, `:help lsp-vs-treesitter`
 
   -- Useful status updates for LSP.
-  vim.pack.add { gh 'j-hui/fidget.nvim' }
+  vim.pack.add { { src = gh 'j-hui/fidget.nvim', version = 'v1.6.1' } }
   require('fidget').setup {}
 
   --  This function gets run when an LSP attaches to a particular buffer.
@@ -732,10 +732,10 @@ do
   }
 
   vim.pack.add {
-    gh 'neovim/nvim-lspconfig',
-    gh 'mason-org/mason.nvim',
-    gh 'mason-org/mason-lspconfig.nvim',
-    gh 'WhoIsSethDaniel/mason-tool-installer.nvim',
+    { src = gh 'neovim/nvim-lspconfig', version = 'v2.10.0' },
+    { src = gh 'mason-org/mason.nvim', version = 'v2.3.1' },
+    { src = gh 'mason-org/mason-lspconfig.nvim', version = 'v2.3.0' },
+    { src = gh 'WhoIsSethDaniel/mason-tool-installer.nvim', version = '443f1ef8b5e6bf47045cb2217b6f748a223cf7dc' },
   }
 
   -- Automatically install LSPs and related tools to stdpath for Neovim
@@ -767,7 +767,7 @@ end
 -- ============================================================
 do
   -- [[ Formatting ]]
-  vim.pack.add { gh 'stevearc/conform.nvim' }
+  vim.pack.add { { src = gh 'stevearc/conform.nvim', version = 'v9.1.0' } }
   require('conform').setup {
     notify_on_error = false,
     format_on_save = function(bufnr)
@@ -808,7 +808,7 @@ do
 
   -- NOTE: You can also specify plugin using a version range for its git tag.
   --  See `:help vim.version.range()` for more info
-  vim.pack.add { { src = gh 'L3MON4D3/LuaSnip', version = vim.version.range '2.*' } }
+  vim.pack.add { { src = gh 'L3MON4D3/LuaSnip', version = 'v2.5.0' } }
   require('luasnip').setup {}
 
   -- `friendly-snippets` contains a variety of premade snippets.
@@ -819,7 +819,7 @@ do
   -- require('luasnip.loaders.from_vscode').lazy_load()
 
   -- [[ Autocomplete Engine ]]
-  vim.pack.add { { src = gh 'saghen/blink.cmp', version = vim.version.range '1.*' } }
+  vim.pack.add { { src = gh 'saghen/blink.cmp', version = 'v1.10.2' } }
   require('blink.cmp').setup {
     keymap = {
       -- 'default' (recommended) for mappings similar to built-in completions
