@@ -1,0 +1,19 @@
+# Per-machine monitor config. Copy is auto-created by bootstrap.sh as
+# ~/.config/hypr/monitors.conf (gitignored) — edit THAT file per machine.
+# List outputs/resolutions:  hyprctl monitors
+# Format: monitor = [port], resolution, position, scale
+
+# Default: auto-detect single display at native resolution, scale 1.
+monitor = , preferred, auto, 1
+
+# --- Examples (uncomment + adapt per machine) ---
+# Retina/2x panel (e.g. 13" 2.8K, 27" 5K):
+# env = GDK_SCALE,2
+# monitor = , 2880x1920@120, auto, 2
+
+# 27"/32" 4K with fractional scale:
+# env = GDK_SCALE,1.75
+# monitor = , preferred, auto, 1.666667
+
+# External display example:
+# monitor = DP-1, 3840x2160@60, 0x0, 1.5

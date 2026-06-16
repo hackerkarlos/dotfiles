@@ -18,6 +18,9 @@ Thumbs.db
 packages/current-packages.txt
 packages/current-all-packages.txt
 
+# Per-machine Hyprland display config (seeded from monitors.conf.example)
+/.config/hypr/monitors.conf
+
 # Neovim runtime files (generated)
 .config/nvim/lazy-lock.json
 
