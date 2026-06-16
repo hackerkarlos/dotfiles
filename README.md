@@ -1,159 +1,49 @@
 # Dotfiles
 
-Personal dotfiles for Arch Linux with Hyprland (Omarchy), managed with GNU Stow.
+Personal dotfiles for Omarchy (Arch Linux + Hyprland), managed with GNU Stow
+and a single idempotent bootstrap script.
 
-## Quick Start
-
-```bash
-# Clone and install
-git clone https://github.com/karlos/dotfiles.git ~/.dotfiles
-cd ~/.dotfiles
-sudo pacman -S --needed - < packages/system.pkglist
-yay -S --needed - < packages/omarchy-base.pkglist
-stow -t ~ .
-mise trust && mise install
-
-# Common commands
-omarchy-theme-select      # Switch themes
-tmux-sessionizer          # Fuzzy find projects (or Ctrl+a f in tmux)
-lazygit                   # Git TUI
-lazydocker                # Docker TUI
-btop                      # System monitor
-```
-
-## Overview
-
-This repository contains configurations for a modern Linux development environment featuring:
-
-- **Hyprland**: Wayland compositor with Omarchy base configuration
-- **Waybar**: Customizable status bar with system monitoring
-- **Neovim**: Text editor configuration (Kickstart-based with Omarchy extensions)
-- **WezTerm**: GPU-accelerated terminal emulator with transparency
-- **Tmux**: Terminal multiplexer with session persistence
-- **Zsh**: Shell with Powerlevel10k theme and modern tools
-- **Mise**: Runtime version manager (Node, Python, Go, Bun)
-
-## System Information
-
-- **OS**: Arch Linux
-- **WM**: Hyprland (via Omarchy)
-- **Display Manager**: SDDM
-- **Status Bar**: Waybar
-- **Theme**: Tokyo Night (Omarchy themes available: catppuccin, everforest, gruvbox, nord, rose-pine, and more)
-- **Terminal**: Ghostty / WezTerm
-- **Shell**: Zsh with Powerlevel10k
-- **File Manager**: Nautilus
-- **Editor**: Neovim (Kickstart + Omarchy configs)
-
-## Prerequisites
-
-### Full System Installation
-
-This dotfiles repository includes complete package lists for an Omarchy-based Arch Linux system.
-
-#### 1. Install System Packages
+## Quick Start (new Omarchy machine)
 
 ```bash
-# Install base system and development tools
-sudo pacman -S --needed - < packages/system.pkglist
-
-# Install Omarchy core packages (requires yay AUR helper)
-yay -S --needed - < packages/omarchy-base.pkglist
+git clone https://github.com/hackerkarlos/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+./bootstrap.sh            # packages, stow, monitors, secrets, tmux, mise, nvim
 ```
 
-#### 2. Install Omarchy
-
-If you don't have Omarchy installed yet:
+`bootstrap.sh` is safe to re-run. Useful modes:
 
 ```bash
-# Follow the official Omarchy installation guide
-# https://omarchy.com/docs/installation
+./bootstrap.sh --dry-run   # preview every action, change nothing
+./bootstrap.sh --check     # health-check an existing install
 ```
 
-#### 3. Install Tmux Plugin Manager
+After it finishes:
+- Edit `~/.config/hypr/monitors.conf` for this machine's display (seeded from the example).
+- Secrets: store real values in 1Password; bootstrap materializes `~/.config/secrets.env`
+  via `op inject`. Without 1Password it copies a placeholder to fill in by hand.
+  **Rotate any tokens that were ever committed or pasted in plaintext.**
+- Open a new terminal so `~/.bashrc` re-sources.
 
-```bash
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-```
+## What gets configured
 
-#### 4. Install Mise (Runtime Version Manager)
+Hyprland + Waybar (layered over Omarchy defaults), Neovim (kickstart + `vim.pack`,
+pinned plugins), tmux (+ TPM), mise runtimes, and bash (Omarchy default shell).
 
-```bash
-# Mise should be installed from the package list above
-# Verify installation
-mise --version
+## Layout
 
-# Install configured runtimes
-mise install
-```
+Home-mirror Stow tree: the repo mirrors `$HOME`. `bootstrap.sh` runs
+`stow --no-folding -t ~ .`, backing up any real files Omarchy seeded into
+`~/.dotfiles-backup-<timestamp>/` first. Repo-only paths (`README.md`, `docs/`,
+`packages/`, `bootstrap.sh`) are excluded via `.stow-local-ignore`.
 
-### Minimal Installation (Just Configs)
+Per-machine files are gitignored and seeded from a tracked `*.example`/`*.tmpl`:
+`~/.config/hypr/monitors.conf` and `~/.config/secrets.env`.
 
-If you already have a working system and just want the configs:
+## Airgapped / offline
 
-```bash
-# Core tools
-sudo pacman -S stow git tmux zsh neovim fzf zoxide eza bat ripgrep fd
-
-# Hyprland essentials
-sudo pacman -S hyprland waybar hypridle hyprlock mako
-
-# Terminal
-yay -S ghostty  # or use wezterm
-```
-
-## Installation
-
-### Quick Setup
-
-```bash
-# Clone the repository
-git clone https://github.com/karlos/dotfiles.git ~/.dotfiles
-cd ~/.dotfiles
-
-# Install packages first (before stowing configs)
-sudo pacman -S --needed - < packages/system.pkglist
-yay -S --needed - < packages/omarchy-base.pkglist
-
-# Symlink all configurations using stow
-# Note: packages/ directory is not stowed (it's just reference)
-stow -t ~ .
-```
-
-### Selective Stowing
-
-If you want to selectively install configurations:
-
-```bash
-# Stow entire config directory (includes hypr, waybar, nvim, mise, etc.)
-stow -t ~ .config
-
-# Stow tmux config
-stow -t ~ tmux
-
-# Stow scripts
-stow -t ~ .local
-
-# Stow shell configs (places .zshrc and .wezterm.lua in ~/)
-stow -t ~ .zshrc .wezterm.lua
-```
-
-**Note**: The `packages/` directory contains reference package lists and is NOT stowed. These files are used during initial installation only.
-
-**Conflicts**: If you get conflicts with existing files, use `stow --adopt .` to adopt existing configs into your dotfiles repo, then stow will create the symlinks.
-
-### Post-Installation
-
-1. **Mise runtimes**: Trust and install development runtimes
-   ```bash
-   mise trust
-   mise install
-   ```
-2. **Tmux plugins**: Launch tmux and press `Ctrl+a` + `I` to install plugins
-3. **Powerlevel10k**: Run `p10k configure` to set up your prompt
-4. **Neovim**: Launch nvim and let Lazy.nvim install plugins automatically
-5. **Docker**: Add your user to the docker group: `sudo usermod -aG docker $USER`
-6. **Omarchy theme**: Switch themes with `omarchy-theme-select` (currently using Tokyo Night)
+Offline Neovim provisioning lives on the **`airgapped`** branch
+(`git checkout airgapped`).
 
 ## Structure
 
@@ -174,7 +64,7 @@ stow -t ~ .zshrc .wezterm.lua
 │   ├── waybar/               # Status bar configuration
 │   │   ├── config.jsonc      # Waybar modules & layout
 │   │   └── style.css         # Waybar styling
-│   ├── nvim/                 # Neovim configuration (Kickstart-based)
+│   ├── nvim/                 # Neovim configuration (kickstart + vim.pack)
 │   │   ├── init.lua          # Main config entry
 │   │   └── lua/              # Lua modules
 │   ├── mise/                 # Runtime version manager config
@@ -184,8 +74,6 @@ stow -t ~ .zshrc .wezterm.lua
 │   └── .tmux.conf            # Tmux configuration
 ├── .local/bin/
 │   └── tmux-sessionizer      # Project session switcher script
-├── .zshrc                    # Zsh configuration
-├── .wezterm.lua              # WezTerm terminal config
 └── README.md                 # This file
 ```
 
@@ -225,22 +113,6 @@ Fast project switching using fzf:
 - Creates or switches to tmux sessions per project
 - Shows existing tmux sessions in the fuzzy finder
 - Configurable via `~/.config/tmux-sessionizer/tmux-sessionizer.conf`
-
-### WezTerm
-
-- **Font**: MesloLGS Nerd Font Mono (size 20)
-- **Transparency**: 90% opacity with 10px blur (macOS)
-- **Custom color scheme**: Dark blue theme with cyan/purple accents
-- **Minimal UI**: No tab bar, resize-only decorations
-
-### Zsh
-
-- **Theme**: Powerlevel10k with instant prompt
-- **Tools**:
-  - `zoxide`: Smarter cd replacement (aliased to `cd`)
-  - `eza`: Modern ls replacement with icons
-- **History**: 1000 commands with deduplication
-- **Keybinds**: Arrow key history search
 
 ### Mise (Development Runtimes)
 
@@ -372,7 +244,7 @@ yay -Syu
 omarchy-update
 
 # Pull latest dotfiles
-cd ~/.dotfiles
+cd ~/dotfiles
 git pull
 
 # Re-stow if needed (usually not required)
@@ -384,12 +256,12 @@ mise upgrade
 
 ### Making Changes
 
-1. Edit files in `~/.dotfiles/`
+1. Edit files in `~/dotfiles/`
 2. Changes are reflected immediately (configs are symlinked)
 3. Commit and push changes to sync across machines
 
 ```bash
-cd ~/.dotfiles
+cd ~/dotfiles
 git add .
 git commit -m "Update configuration"
 git push
@@ -479,7 +351,7 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 mise trust
 
 # Ensure mise is activated in your shell
-echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
+echo 'eval "$(mise activate bash)"' >> ~/.bashrc
 
 # Reinstall runtimes
 mise install
